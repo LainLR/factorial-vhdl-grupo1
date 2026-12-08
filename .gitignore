@@ -1,0 +1,8 @@
+vivado_proj/
+vivado_post/
+build/
+out/*.rpt
+.Xil/
+*.jou
+*.log
+*.str
