@@ -1,0 +1,35 @@
+CALCULO DEL FACTORIAL EN VHDL - BASYS 3 - GRUPO 1
+Micro/Nano Sistemas Electronicos - FIEE UNMSM
+Integrantes: Alain, Joaquin, Jerson
+
+ARCHIVO A PROGRAMAR
+  factorial_basys3_w16.bit   (Vivado > Open Hardware Manager > Program Device)
+
+CONTROLES
+  SW3..SW0     n en binario (SW0 = bit menos significativo), de 0 a 15
+  SW15, SW14   arquitectura que se muestra:
+                 00 = tabla
+                 01 = cascada combinacional
+                 10 = secuencial
+                 11 = variante propia (factores impares + desplazamiento)
+  BTNC         iniciar calculo (las secuenciales tambien recalculan solas
+               cada vez que cambia n)
+  BTNU         reset
+
+SALIDAS
+  LED15..LED0      n! en binario
+  Display 7 seg    n! en hexadecimal
+  Puntos decimales los cuatro encendidos = error (n mayor que 8)
+
+VALORES ESPERADOS
+  n   n! (decimal)   display
+  0         1         0001
+  1         1         0001
+  2         2         0002
+  3         6         0006
+  4        24         0018
+  5       120         0078
+  6       720         02D0
+  7      5040         13B0
+  8     40320         9D80
+  9-15  error         0000 con los cuatro puntos encendidos
