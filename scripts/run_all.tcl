@@ -103,6 +103,10 @@ proc run_one {test arch W strat dsp period} {
     place_design
     route_design
 
+    # Potencia en mW: en W, Vivado solo da 3 decimales (0.001 W) y todas
+    # las arquitecturas saldrian iguales.
+    catch {set_units -power mW}
+
     report_utilization    -file [file join $rep ${tag}_util.rpt]
     report_timing_summary -file [file join $rep ${tag}_timing.rpt]
     report_power          -file [file join $rep ${tag}_power.rpt]
@@ -120,8 +124,12 @@ proc run_one {test arch W strat dsp period} {
 
     set pw  [report_power -return_string]
     set pdyn NA
-    if {[regexp {Dynamic \(W\)\s*\|\s*([0-9.]+)} $pw -> pdw]} {
-      set pdyn [format %.2f [expr {$pdw * 1000.0}]]
+    if {[regexp {Dynamic \((W|mW|uW)\)\s*\|\s*<?\s*([0-9.]+)} $pw -> unit pdv]} {
+      switch -- $unit {
+        W  { set pdyn [format %.3f [expr {$pdv * 1000.0}]] }
+        mW { set pdyn [format %.3f $pdv] }
+        uW { set pdyn [format %.3f [expr {$pdv / 1000.0}]] }
+      }
     }
 
     set fh [open $csv a]
