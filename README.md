@@ -1,80 +1,105 @@
-# Factorial en VHDL sobre Basys 3 — Grupo 1
+# Cálculo del factorial en VHDL sobre Basys 3 — Grupo 1
 
-Proyecto final de Micro/Nano Sistemas Electrónicos (FIEE-UNMSM), docente MsC. Luz Adanaqué Infante.
-Integrantes: Alain, Joaquín y Jerson.
+**Proyecto final de Micro/Nano Sistemas Electrónicos** · FIEE – UNMSM · Diciembre 2026
+**Docente:** MsC. Luz Adanaqué Infante
 
-Circuito que calcula n! (n de 0 a 8 en 16 bits, n de 0 a 12 en 32 bits) en cuatro arquitecturas: tabla, cascada combinacional, secuencial y una variante propia (factores impares con desplazamiento final, sin DSP).
+| Integrantes |
+| --- |
+| Alain |
+| Joaquín |
+| Jerson |
 
-## Estructura
+## Contexto
 
-| Carpeta / archivo | Contenido | Responsable |
-| --- | --- | --- |
-| `src/factorial_pkg.vhd` | Funciones de apoyo (NMAX, n!, parte impar, v2) | Todos |
-| `src/factorial_core.vhd` | Entidad común de las 4 arquitecturas | Todos |
-| `src/arch_tabla.vhd` | Arquitectura 1: tabla (ROM/LUT) | Alain |
-| `src/arch_cascada.vhd` | Arquitectura 2: cascada combinacional | Joaquín |
-| `src/arch_secuencial.vhd` | Arquitectura 3: secuencial (FSM + 1 multiplicador) | Jerson |
-| `src/arch_variante.vhd` | Arquitectura 4: variante propia | Alain |
-| `src/board_utils.vhd` | Sincronizador, antirrebote, flanco, display 7 seg | Alain |
-| `src/top_basys3.vhd` | Sistema completo para la placa (demo) | Alain |
-| `src/wrap_core.vhd` | Envoltura con registros para medir (P1–P5) | Joaquín |
-| `tb/tb_factorial.vhd` | Banco de pruebas autoverificable genérico | Jerson |
-| `tb/tb_tabla.vhd` … `tb_variante.vhd` | Un banco por arquitectura (pide el enunciado) | Jerson |
-| `tb/tb_top.vhd` | Prueba del sistema completo (LEDs, error, botones) | Jerson |
-| `tb/tb_post_wrap.vhd` | Banco para la simulación post-implementación | Jerson |
-| `constr/basys3_top.xdc` | Pines de la Basys 3 (del XDC oficial de Digilent) | Alain |
-| `constr/wrap_clk.xdc` | Reloj de la envoltura | Joaquín |
-| `scripts/create_project.tcl` | Crea el proyecto para la interfaz gráfica | — |
-| `scripts/run_all.tcl` | Corre P1–P5 y genera `reports/resultados.csv` | Joaquín |
-| `scripts/post_impl_sim.tcl` | Simulación temporal post-implementación | Jerson |
-| `scripts/build_bit.tcl` | Genera el `.bit` de la demo | Alain |
+Circuito digital que calcula **n!** en la tarjeta Basys 3 (FPGA Artix-7 XC7A35T, `xc7a35tcpg236-1`, reloj de 100 MHz). Trabaja con n de 0 a 8 en 16 bits y, en la versión de 32 bits, con n de 0 a 12. Para n fuera de rango activa una señal de error.
 
-Estado al 8/12/2026: las 4 arquitecturas pasan su banco de pruebas en 16 y 32 bits, `tb_top` y `tb_post_wrap` pasan (simulación RTL con GHDL), y todo el diseño es sintetizable. Falta lo que solo Vivado puede dar: reportes, Fmax, potencia, simulación post-implementación y el `.bit`.
+Se implementaron y compararon **cuatro arquitecturas** de una misma entidad VHDL:
 
-## Versiones de Vivado
+| Arquitectura | Idea |
+| --- | --- |
+| Tabla | Los resultados se guardan como constantes (ROM en LUTs) |
+| Cascada combinacional | Multiplicadores encadenados, sin reloj |
+| Secuencial | Máquina de estados con un solo multiplicador |
+| Variante propia | Multiplica solo las partes impares de cada factor y aplica la potencia de 2 con un desplazamiento final, sin DSP |
 
-Alain y Jerson usan 2025.2; Joaquín, 2024.1. Para que no haya problemas:
+Las cuatro se midieron en área, ruta crítica, frecuencia máxima, latencia y potencia en las pruebas P1–P5, con datos de **Vivado 2025.2** después de la implementación.
 
-1. **En Git solo van** `src/`, `tb/`, `constr/`, `scripts/`. Nunca la carpeta del proyecto (`vivado_proj/`), porque un proyecto de 2025.2 no abre bien en 2024.1. Cada uno genera el suyo con `create_project.tcl`.
-2. **Los números del informe salen todos de 2025.2.** Joaquín puede desarrollar en 2024.1, pero la corrida final de `run_all.tcl` la hace Alain o Jerson en 2025.2 (o Joaquín instala 2025.2). Mezclar versiones en la misma tabla la invalida.
-3. El `.bit` no depende de la versión: la docente lo puede programar con cualquier Vivado.
+## Dónde encontrar cada entregable
 
-## Cómo usar
+| Qué | Ruta |
+| --- | --- |
+| **Informe final (PDF)** | `docs/Informe_Proyecto_Final_G1.pdf` |
+| **Bitstream para la placa** | `out/factorial_basys3_w16.bit` |
+| **Instrucciones de uso en la placa** | `INSTRUCCIONES_PLACA.txt` |
+| **Código VHDL** | `src/` |
+| **Bancos de prueba** | `tb/` |
+| **Restricciones (pines y reloj)** | `constr/basys3_top.xdc` |
+| **Capturas de simulación** | `capturas/` |
+| **Tabla de resultados P1–P5** | `reports/resultados.csv` |
+| **Reportes de Vivado de cada prueba** | `reports/P<n>_<arquitectura>_W<bits>_..._{util,timing,power}.rpt` |
+| **Reportes del diseño completo (top)** | `reports/top_basys3_*.rpt` |
 
-**Simular (interfaz gráfica)**
+### Uso rápido en la placa
 
-1. Abrir Vivado → *Tcl Console*:
-   ```tcl
-   cd C:/ruta/al/repositorio
-   source scripts/create_project.tcl
-   ```
-2. *Run Simulation → Run Behavioral Simulation*. La consola debe terminar en `RESULTADO: PASS`.
-3. Para otra arquitectura: en *Simulation Sources*, clic derecho sobre `tb_tabla`, `tb_cascada`, `tb_variante` o `tb_top` → *Set as Top*.
-4. Para 32 bits, en la consola Tcl (y relanzar la simulación):
-   ```tcl
-   set_property -name {xsim.elaborate.xelab.more_options} -value {-generic_top "W=32"} -objects [get_filesets sim_1]
-   ```
-   Para volver a 16 bits, el mismo comando con `-value {}`.
+| Control | Función |
+| --- | --- |
+| SW3–SW0 | n en binario |
+| SW15–SW14 | Arquitectura mostrada: 00 tabla · 01 cascada · 10 secuencial · 11 variante |
+| BTNC / BTNU | Iniciar cálculo / reset |
+| LED15–LED0 y display | n! en binario y en hexadecimal (8! = `9D80`) |
+| Puntos decimales encendidos | Error (n > 8) |
 
-**Tabla comparativa (P1–P5)**, en una terminal con Vivado en el PATH (en Windows: *Vivado 2025.2 Tcl Shell*):
+El detalle y la tabla de valores esperados están en `INSTRUCCIONES_PLACA.txt`.
 
-```
-vivado -mode batch -source scripts/run_all.tcl
-vivado -mode batch -source scripts/run_all.tcl -tclargs P1 P5     (solo algunas)
-```
+### Código VHDL (`src/`)
 
-Deja los reportes en `reports/` y una fila por corrida en `reports/resultados.csv`. La latencia se copia de la simulación (cada banco la imprime por n).
+| Archivo | Contenido |
+| --- | --- |
+| `factorial_core.vhd` | Entidad común de las cuatro arquitecturas |
+| `arch_tabla.vhd`, `arch_cascada.vhd`, `arch_secuencial.vhd`, `arch_variante.vhd` | Las cuatro arquitecturas |
+| `factorial_pkg.vhd` | Funciones de apoyo (n máximo, factorial, parte impar) |
+| `board_utils.vhd` | Sincronizador, antirrebote, detector de flanco y display de 7 segmentos |
+| `top_basys3.vhd` | Sistema completo de la placa con selector de arquitectura |
+| `wrap_core.vhd` | Envoltura con registros de entrada y salida usada para medir |
 
-**Simulación post-implementación**: en la consola Tcl de la GUI, `source scripts/post_impl_sim.tcl`.
+### Capturas (`capturas/`)
 
-**Bitstream de la demo**: `vivado -mode batch -source scripts/build_bit.tcl` → `out/factorial_basys3_w16.bit`.
+| Archivo | Muestra |
+| --- | --- |
+| `sim_tabla.png`, `sim_tabla_32.png` | Tabla en 16 y 32 bits |
+| `sim_tabla_consola.png` | Banco autoverificable terminando en `RESULTADO: PASS` |
+| `sim_cascada.png` | Cascada combinacional |
+| `sim_secuencial.png` | Secuencial: cálculo de 8! |
+| `sim_variante.png` | Variante: parte impar, exponente y desplazamiento final |
+| `sim_top.png`, `sim_top_display.png` | Sistema completo y multiplexado del display |
+| `sim_post_impl.png` | Simulación con retardos reales después de la implementación |
+| `timing_top.png` | Resumen de tiempos del diseño completo a 100 MHz |
 
-## Para la prueba P2 en la interfaz gráfica
+## Resultados principales (16 bits, 100 MHz)
 
-Cada arquitectura con multiplicador tiene una línea comentada que termina en `-- @DSP`:
+| Arquitectura | LUTs | FF | Fmax (MHz) | Latencia (ciclos) | Tiempo de cálculo (ns) | Potencia dinámica (mW) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Tabla | 6 | 17 | 537,6 | 1 | 1,86 | 0,292 |
+| Cascada | 68 | 22 | 141,4 | 1 | 7,07 | 1,144 |
+| Secuencial | 77 | 47 | 171,1 | 8 | 46,74 | 0,686 |
+| Variante | 72 | 58 | 169,8 | 9 | 53,00 | 0,981 |
 
-```vhdl
--- attribute use_dsp of prod : signal is "yes";   -- @DSP
-```
+El diseño completo cumple las restricciones a 100 MHz (WNS = 3,713 ns). Los resultados de las cinco pruebas y su análisis están en el informe.
 
-Descomentarla para `"yes"`, o descomentarla y cambiar a `"no"`. `run_all.tcl` lo hace solo sobre una copia, sin tocar `src/`.
+## Cómo reproducir
+
+1. Abrir Vivado y, en la Tcl Console: `cd <carpeta del repositorio>` y `source scripts/create_project.tcl`.
+2. **Simular:** elegir un banco de `tb/` como *Top* y ejecutar *Run Behavioral Simulation*. Cada banco termina en `RESULTADO: PASS`.
+3. **Pruebas P1–P5:** `vivado -mode batch -source scripts/run_all.tcl` (escribe `reports/resultados.csv`).
+4. **Bitstream:** `vivado -mode batch -source scripts/build_bit.tcl`.
+5. **Simulación post-implementación:** `source scripts/post_impl_sim.tcl` desde la Tcl Console.
+
+## Distribución del trabajo
+
+| | Alain | Joaquín | Jerson |
+| --- | --- | --- | --- |
+| Arquitectura | Tabla y variante propia | Cascada combinacional | Secuencial |
+| Infraestructura | Sistema en placa, `.xdc` y bitstream | Envoltura de medición y script de pruebas | Bancos de prueba |
+| Pruebas | Corrida de P1–P5 en Vivado 2025.2 | Análisis de P1–P3 y escenarios | P4, P5 y simulación post-implementación |
+| Informe | Secciones 1, 2, 3.1 y 4 | Secciones 3.2, 3.4, 6 (P1–P3), 7 y 9 | Secciones 3.3, 5, 6 (P4–P5) y 8 |
+| Exposición | Problema, sistema, tabla y variante | Cascada, comparación y conclusiones | Secuencial, verificación y 32 bits |
