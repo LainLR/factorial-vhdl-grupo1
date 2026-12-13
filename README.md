@@ -5,9 +5,9 @@
 
 | Integrantes |
 | --- |
-| Alain |
-| Joaquín |
-| Jerson |
+| Ledesma Romero, Mathias Alain|
+| Cachuan Villalva, Jheral Joaquin |
+| Pupuche Ochoa, Jerson Raul |
 
 ## Contexto
 
